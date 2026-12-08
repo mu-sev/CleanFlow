@@ -53,7 +53,7 @@ private data class BatteryStats(val level: Int, val status: String, val health: 
 private fun CleanFlowApp() {
     var selected by remember { mutableStateOf("الرئيسية") }
     val context = LocalContext.current
-    BackHandler(enabled = selected !in setOf("الرئيسية", "الأدوات", "ملفاتي", "الإعدادات")) {
+    BackHandler(enabled = selected != "الرئيسية") {
         selected = "الرئيسية"
     }
     var ram by remember { mutableStateOf(readRam(context)) }
