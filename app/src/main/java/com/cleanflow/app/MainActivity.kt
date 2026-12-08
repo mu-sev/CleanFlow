@@ -92,7 +92,7 @@ private fun CleanFlowApp() {
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
                 "الإعدادات" -> SettingsScreen(padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
-                else -> InfoScreen(selected, "هذا القسم ضمن مراحل التطوير التالية. لن يتم حذف أي ملف قبل عرض النتائج وموافقتك.", padding) { selected = "الرئيسية" }
+                else -> InfoScreen(selected, "القسم ده غير متاح حاليًا. ارجع للرئيسية وافتح أداة من الأقسام المتاحة.", padding) { selected = "الرئيسية" }
             }
         }
     }
