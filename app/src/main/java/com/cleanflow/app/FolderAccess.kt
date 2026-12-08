@@ -20,6 +20,11 @@ fun persistSelectedTreeUri(context: Context, uri: Uri): Boolean {
             catch (_: SecurityException) { return false }
         }
         grant = resolver.persistedUriPermissions.firstOrNull { it.uri == uri }
+    } else if (grant.isWritePermission != true) {
+        // Ask for write access as well when the picker grant allows it; read-only remains supported.
+        try { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        catch (_: SecurityException) { }
+        grant = resolver.persistedUriPermissions.firstOrNull { it.uri == uri }
     }
     if (grant?.isReadPermission != true) return false
     prefs.edit().putString(KEY_TREE_URI, uri.toString()).apply()

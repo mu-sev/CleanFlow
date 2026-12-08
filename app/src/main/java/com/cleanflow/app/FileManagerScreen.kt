@@ -65,11 +65,15 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var operationMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             persistSelectedTreeUri(context, uri)
+            selectedIds = emptySet()
+            selectionMode = false
+            operationMessage = null
             val rootId = DocumentsContract.getTreeDocumentId(uri)
             treeUri = uri
             currentDocumentId = rootId
@@ -211,6 +215,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
         }
 
         if (treeUri != null) {
+            operationMessage?.let { Text(it, color = FileMuted, fontSize = 11.sp, lineHeight = 16.sp) }
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("محتويات المجلد", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
@@ -343,7 +348,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
                         selectedIds = emptySet()
                         selectionMode = false
                         refreshCounter++
-                        errorMessage = if (result.second == 0) "تم حذف ${result.first} ملفاً من المجلد الأصلي."
+                        operationMessage = if (result.second == 0) "تم حذف ${result.first} ملفاً من المجلد الأصلي."
                             else "تم حذف ${result.first} ملفاً، وتعذّر حذف ${result.second}. قد لا يدعم المزوّد الحذف."
                     }
                 }) { Text("تأكيد الحذف", color = Color(0xFFB83D58)) }

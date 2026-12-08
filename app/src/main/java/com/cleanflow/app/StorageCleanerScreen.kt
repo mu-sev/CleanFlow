@@ -208,7 +208,7 @@ private fun CleanerFileRow(file: ScannedFile, note: String) {
     }
 }
 
-class StorageCleanerViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
+internal class StorageCleanerViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
     var treeUri by mutableStateOf(savedStateHandle.get<String>("treeUri")?.let(Uri::parse))
         private set
     var report by mutableStateOf<StorageReport?>(null)
