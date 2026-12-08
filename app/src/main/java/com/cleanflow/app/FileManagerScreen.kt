@@ -59,6 +59,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
     var folderStack by remember { mutableStateOf(emptyList<FolderLevel>()) }
     var entries by remember { mutableStateOf(emptyList<BrowserItem>()) }
     var isLoading by remember { mutableStateOf(false) }
+    var refreshCounter by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pickedFile by remember { mutableStateOf<PickedFileInfo?>(null) }
     var pickedFileUri by remember { mutableStateOf<Uri?>(null) }
@@ -68,7 +69,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
             try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: SecurityException) {
                 // The picker may grant a narrower set of persistable permissions on some providers.
@@ -99,7 +100,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
         pickedFile = queryPickedFileInfo(context, uri)
     }
 
-    LaunchedEffect(treeUri, currentDocumentId) {
+    LaunchedEffect(treeUri, currentDocumentId, refreshCounter) {
         val uri = treeUri
         val parentId = currentDocumentId
         if (uri == null || parentId == null) {
@@ -151,9 +152,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
             IconButton(
                 onClick = {
                     if (treeUri != null && currentDocumentId != null) {
-                        val current = currentDocumentId
-                        currentDocumentId = null
-                        currentDocumentId = current
+                        refreshCounter++
                     }
                 },
                 enabled = treeUri != null
