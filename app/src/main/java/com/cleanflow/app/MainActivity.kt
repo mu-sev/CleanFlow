@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -32,14 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-private val Night = Color(0xFF090D1D)
-private val Panel = Color(0xFF151C34)
-private val Purple = Color(0xFF9B7BFF)
-private val Cyan = Color(0xFF59D7E8)
-private val Muted = Color(0xFF9CA8C7)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent { CleanFlowApp() }
     }
@@ -70,7 +67,7 @@ private fun CleanFlowApp() {
         ToolItem("الخصوصية", "اختصارات أذونات الجهاز", Icons.Rounded.Security, Color(0xFF8FE0B0)),
         ToolItem("أدوات ذكية", "أدوات يومية مفيدة", Icons.Rounded.AutoAwesome, Color(0xFFFFC36E))
     )
-    MaterialTheme(colorScheme = darkColorScheme(background = Night, surface = Panel, primary = Purple)) {
+    CleanFlowTheme {
         Scaffold(containerColor = Night, bottomBar = {
             NavigationBar(containerColor = Panel) {
                 listOf("الرئيسية" to Icons.Rounded.Home, "الأدوات" to Icons.Rounded.GridView, "ملفاتي" to Icons.Rounded.Folder, "الإعدادات" to Icons.Rounded.Settings).forEach { pair ->

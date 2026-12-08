@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
@@ -31,12 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import java.util.Locale
 
-private val FileNight = Color(0xFF090D1D)
-private val FilePanel = Color(0xFF151C34)
-private val FilePurple = Color(0xFF9B7BFF)
-private val FileMuted = Color(0xFF9CA8C7)
 
 private data class BrowserItem(
     val id: String,
@@ -54,26 +52,24 @@ private data class PickedFileInfo(val name: String, val size: Long?, val mimeTyp
 @Composable
 fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
-    var treeUri by remember { mutableStateOf<Uri?>(null) }
-    var currentDocumentId by remember { mutableStateOf<String?>(null) }
-    var folderStack by remember { mutableStateOf(emptyList<FolderLevel>()) }
+    val restoredTree = remember(context) { restorePersistedTreeUri(context) }
+    var treeUri by remember { mutableStateOf(restoredTree) }
+    var currentDocumentId by remember { mutableStateOf(restoredTree?.let { runCatching { DocumentsContract.getTreeDocumentId(it) }.getOrNull() }) }
+    var folderStack by remember { mutableStateOf(restoredTree?.let { listOf(FolderLevel(DocumentsContract.getTreeDocumentId(it), "المجلد المختار")) } ?: emptyList()) }
     var entries by remember { mutableStateOf(emptyList<BrowserItem>()) }
     var isLoading by remember { mutableStateOf(false) }
     var refreshCounter by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pickedFile by remember { mutableStateOf<PickedFileInfo?>(null) }
     var pickedFileUri by remember { mutableStateOf<Uri?>(null) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: SecurityException) {
-                // The picker may grant a narrower set of persistable permissions on some providers.
-            }
+            persistSelectedTreeUri(context, uri)
             val rootId = DocumentsContract.getTreeDocumentId(uri)
             treeUri = uri
             currentDocumentId = rootId
@@ -149,14 +145,11 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
                 Text("ملفاتك في مكان واحد", color = FileMuted, fontSize = 12.sp)
                 Text("مدير الملفات", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
-            IconButton(
-                onClick = {
-                    if (treeUri != null && currentDocumentId != null) {
-                        refreshCounter++
-                    }
-                },
-                enabled = treeUri != null
-            ) {
+            TextButton(onClick = { selectionMode = !selectionMode; selectedIds = emptySet() },
+                enabled = entries.any { !it.isDirectory }) {
+                Text(if (selectionMode) "إلغاء التحديد" else "تحديد", color = FilePurple, fontSize = 12.sp)
+            }
+            IconButton(onClick = { if (treeUri != null && currentDocumentId != null) refreshCounter++ }, enabled = treeUri != null) {
                 Icon(Icons.Rounded.Refresh, contentDescription = "تحديث", tint = Color.White)
             }
         }
@@ -241,6 +234,17 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
                     enabled = folderStack.size > 1
                 ) { Text("للأعلى") }
             }
+            if (selectionMode) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("تم تحديد ${selectedIds.size} ملف", color = FileMuted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Button(onClick = { showDeleteConfirmation = true }, enabled = selectedIds.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB83D58))) {
+                        Icon(Icons.Rounded.Delete, contentDescription = null)
+                        Spacer(Modifier.width(5.dp))
+                        Text("حذف المحدد")
+                    }
+                }
+            }
             when {
                 isLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = FilePurple)
@@ -254,7 +258,7 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
                 ) {
                     items(entries, key = { it.id }) { item ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable {
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !selectionMode) {
                                 if (item.isDirectory) {
                                     folderStack = folderStack + FolderLevel(item.id, item.name)
                                     currentDocumentId = item.id
@@ -285,7 +289,11 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
                                         fontSize = 10.sp
                                     )
                                 }
-                                if (item.isDirectory) {
+                                if (selectionMode && !item.isDirectory) {
+                                    Checkbox(checked = item.id in selectedIds, onCheckedChange = { checked ->
+                                        selectedIds = if (checked) selectedIds + item.id else selectedIds - item.id
+                                    })
+                                } else if (item.isDirectory) {
                                     Text("فتح", color = FilePurple, fontSize = 11.sp)
                                 } else {
                                     Icon(Icons.Rounded.OpenInNew, contentDescription = "فتح الملف", tint = FileMuted)
@@ -308,6 +316,40 @@ fun FileManagerScreen(padding: PaddingValues, onBack: () -> Unit) {
         if (errorMessage != null && treeUri == null) {
             Text(errorMessage!!, color = Color(0xFFFF9B9B), fontSize = 12.sp)
         }
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("تأكيد حذف الملفات") },
+            text = { Text("سيحاول CleanFlow حذف ${selectedIds.size} ملفاً من المجلد الأصلي. لا يمكن التراجع عن الحذف إذا أكّده مزوّد الملفات.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirmation = false
+                    val selected = entries.filter { it.id in selectedIds && !it.isDirectory }
+                    val activeTree = treeUri
+                    if (activeTree != null) scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            var deleted = 0
+                            var failed = 0
+                            selected.forEach { item ->
+                                val documentUri = DocumentsContract.buildDocumentUriUsingTree(activeTree, item.id)
+                                try {
+                                    if (DocumentsContract.deleteDocument(context.contentResolver, documentUri)) deleted++ else failed++
+                                } catch (_: Exception) { failed++ }
+                            }
+                            deleted to failed
+                        }
+                        selectedIds = emptySet()
+                        selectionMode = false
+                        refreshCounter++
+                        errorMessage = if (result.second == 0) "تم حذف ${result.first} ملفاً من المجلد الأصلي."
+                            else "تم حذف ${result.first} ملفاً، وتعذّر حذف ${result.second}. قد لا يدعم المزوّد الحذف."
+                    }
+                }) { Text("تأكيد الحذف", color = Color(0xFFB83D58)) }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteConfirmation = false }) { Text("إلغاء") } }
+        )
     }
 }
 

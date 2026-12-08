@@ -25,10 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SettingsNight = Color(0xFF090D1D)
-private val SettingsPanel = Color(0xFF151C34)
-private val SettingsPurple = Color(0xFF9B7BFF)
-private val SettingsMuted = Color(0xFF9CA8C7)
 
 @Composable
 fun SettingsScreen(padding: PaddingValues, onBack: () -> Unit) {

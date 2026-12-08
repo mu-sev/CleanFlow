@@ -27,10 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private val AppsNight = Color(0xFF090D1D)
-private val AppsPanel = Color(0xFF151C34)
-private val AppsPurple = Color(0xFF9B7BFF)
-private val AppsMuted = Color(0xFF9CA8C7)
 
 private data class InstalledApp(val label: String, val packageName: String)
 

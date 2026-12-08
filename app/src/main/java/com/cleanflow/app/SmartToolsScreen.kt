@@ -21,11 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SmartNight = Color(0xFF090D1D)
-private val SmartPanel = Color(0xFF151C34)
-private val SmartPurple = Color(0xFF9B7BFF)
-private val SmartCyan = Color(0xFF59D7E8)
-private val SmartMuted = Color(0xFF9CA8C7)
 
 private data class SmartAction(
     val title: String,

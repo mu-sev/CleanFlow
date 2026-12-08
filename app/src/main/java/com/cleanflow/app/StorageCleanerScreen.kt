@@ -16,6 +16,10 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,16 +29,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.security.MessageDigest
 import java.util.ArrayDeque
 import java.util.Locale
 
-private val CleanerNight = Color(0xFF090D1D)
-private val CleanerPanel = Color(0xFF151C34)
-private val CleanerPurple = Color(0xFF9B7BFF)
-private val CleanerMuted = Color(0xFF9CA8C7)
 
-private data class ScannedFile(
+internal data class ScannedFile(
     val id: String,
     val name: String,
     val size: Long?,
@@ -42,7 +45,7 @@ private data class ScannedFile(
     val hash: String?
 )
 
-private data class StorageReport(
+internal data class StorageReport(
     val totalKnownBytes: Long,
     val largeFiles: List<ScannedFile>,
     val temporaryCandidates: List<ScannedFile>,
@@ -55,38 +58,24 @@ private data class StorageReport(
 @Composable
 fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
-    var treeUri by remember { mutableStateOf<Uri?>(null) }
-    var report by remember { mutableStateOf<StorageReport?>(null) }
-    var isScanning by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var scanKey by remember { mutableIntStateOf(0) }
+    val scanViewModel: StorageCleanerViewModel = viewModel()
+    val treeUri = scanViewModel.treeUri
+    val report = scanViewModel.report
+    val isScanning = scanViewModel.isScanning
+    val error = scanViewModel.error
 
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: SecurityException) {
-                // The selected provider may grant temporary read-only access.
-            }
-            treeUri = uri
-            report = null
-            error = null
-            scanKey++
+    LaunchedEffect(Unit) {
+        if (scanViewModel.treeUri == null) {
+            restorePersistedTreeUri(context)?.let { scanViewModel.selectFolder(context, it) }
+        } else if (scanViewModel.report == null && !scanViewModel.isScanning) {
+            scanViewModel.scan(context)
         }
     }
 
-    LaunchedEffect(treeUri, scanKey) {
-        val uri = treeUri ?: return@LaunchedEffect
-        isScanning = true
-        error = null
-        try {
-            report = scanSelectedTree(context, uri)
-        } catch (_: Exception) {
-            error = "تعذّر إكمال الفحص. جرّب اختيار مجلد آخر أو أعد المحاولة."
-        } finally {
-            isScanning = false
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            persistSelectedTreeUri(context, uri)
+            scanViewModel.selectFolder(context, uri)
         }
     }
 
@@ -100,7 +89,7 @@ fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
                 Text("تحليل آمن قبل أي تنظيف", color = CleanerMuted, fontSize = 12.sp)
                 Text("تنظيف التخزين", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
-            IconButton(onClick = { if (treeUri != null) scanKey++ }, enabled = treeUri != null) {
+            IconButton(onClick = { scanViewModel.scan(context) }, enabled = treeUri != null) {
                 Icon(Icons.Rounded.Refresh, null, tint = Color.White)
             }
         }
@@ -215,6 +204,43 @@ private fun CleanerFileRow(file: ScannedFile, note: String) {
         Column(Modifier.padding(12.dp)) {
             Text(file.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text("${cleanerFormatBytes(file.size ?: 0L)} • $note", color = CleanerMuted, fontSize = 10.sp)
+        }
+    }
+}
+
+class StorageCleanerViewModel(private val savedStateHandle: SavedStateHandle) : ViewModel() {
+    var treeUri by mutableStateOf(savedStateHandle.get<String>("treeUri")?.let(Uri::parse))
+        private set
+    var report by mutableStateOf<StorageReport?>(null)
+        private set
+    var isScanning by mutableStateOf(false)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+    private var scanJob: Job? = null
+
+    fun selectFolder(context: Context, uri: Uri) {
+        treeUri = uri
+        savedStateHandle["treeUri"] = uri.toString()
+        report = null
+        scan(context)
+    }
+
+    fun scan(context: Context) {
+        val selected = treeUri ?: return
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
+            isScanning = true
+            error = null
+            try {
+                report = scanSelectedTree(context.applicationContext, selected)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = "تعذّر إكمال الفحص. جرّب اختيار مجلد آخر أو أعد المحاولة."
+            } finally {
+                isScanning = false
+            }
         }
     }
 }

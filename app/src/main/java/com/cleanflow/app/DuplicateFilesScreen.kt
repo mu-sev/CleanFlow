@@ -30,10 +30,6 @@ import java.security.MessageDigest
 import java.util.ArrayDeque
 import java.util.Locale
 
-private val DuplicateNight = Color(0xFF090D1D)
-private val DuplicatePanel = Color(0xFF151C34)
-private val DuplicatePurple = Color(0xFF9B7BFF)
-private val DuplicateMuted = Color(0xFF9CA8C7)
 
 private data class DuplicateFile(val id: String, val name: String, val size: Long, val uri: Uri)
 private data class DuplicateReport(val groups: List<List<DuplicateFile>>, val scanned: Int, val skipped: Int, val truncated: Boolean)
@@ -41,7 +37,7 @@ private data class DuplicateReport(val groups: List<List<DuplicateFile>>, val sc
 @Composable
 fun DuplicateFilesScreen(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
-    var tree by remember { mutableStateOf<Uri?>(null) }
+    var tree by remember { mutableStateOf(restorePersistedTreeUri(context)) }
     var report by remember { mutableStateOf<DuplicateReport?>(null) }
     var scanning by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -49,9 +45,7 @@ fun DuplicateFilesScreen(padding: PaddingValues, onBack: () -> Unit) {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: SecurityException) { }
+            persistSelectedTreeUri(context, uri)
             tree = uri
             report = null
             message = null

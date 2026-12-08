@@ -29,17 +29,13 @@ import kotlinx.coroutines.withContext
 import java.util.ArrayDeque
 import java.util.Locale
 
-private val HiddenNight = Color(0xFF090D1D)
-private val HiddenPanel = Color(0xFF151C34)
-private val HiddenPurple = Color(0xFF9B7BFF)
-private val HiddenMuted = Color(0xFF9CA8C7)
 
 private data class HiddenEntry(val id: String, val name: String, val size: Long?, val uri: Uri)
 
 @Composable
 fun HiddenFilesScreen(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
-    var selectedTree by remember { mutableStateOf<Uri?>(null) }
+    var selectedTree by remember { mutableStateOf(restorePersistedTreeUri(context)) }
     var entries by remember { mutableStateOf<List<HiddenEntry>>(emptyList()) }
     var scanning by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -47,9 +43,7 @@ fun HiddenFilesScreen(padding: PaddingValues, onBack: () -> Unit) {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: SecurityException) { }
+            persistSelectedTreeUri(context, uri)
             selectedTree = uri
             entries = emptyList()
             message = null

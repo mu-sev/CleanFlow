@@ -31,10 +31,6 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
-private val TrashNight = Color(0xFF090D1D)
-private val TrashPanel = Color(0xFF151C34)
-private val TrashPurple = Color(0xFF9B7BFF)
-private val TrashMuted = Color(0xFF9CA8C7)
 
 private data class TrashEntry(
     val id: String,

@@ -19,10 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val PrivacyNight = Color(0xFF090D1D)
-private val PrivacyPanel = Color(0xFF151C34)
-private val PrivacyPurple = Color(0xFF9B7BFF)
-private val PrivacyMuted = Color(0xFF9CA8C7)
 
 @Composable
 fun PrivacyScreen(padding: PaddingValues, back: () -> Unit) {
