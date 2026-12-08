@@ -78,6 +78,7 @@ private fun CleanFlowApp() {
                 "مراقبة الذاكرة" -> RamScreen(ram, { ram = readRam(context) }, padding) { selected = "الرئيسية" }
                 "البطارية" -> BatteryScreen(battery, { battery = readBattery(context) }, padding) { selected = "الرئيسية" }
                 "مدير الملفات", "ملفاتي" -> FileManagerScreen(padding) { selected = "الرئيسية" }
+                "تنظيف التخزين" -> StorageCleanerScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
                 "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
