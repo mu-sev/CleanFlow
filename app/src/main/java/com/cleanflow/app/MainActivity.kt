@@ -82,6 +82,7 @@ private fun CleanFlowApp() {
                 "مدير التطبيقات" -> AppManagerScreen(padding) { selected = "الرئيسية" }
                 "الملفات المخفية" -> HiddenFilesScreen(padding) { selected = "الرئيسية" }
                 "الملفات المكررة" -> DuplicateFilesScreen(padding) { selected = "الرئيسية" }
+                "استرجاع المحذوفات" -> TrashScreen(padding) { selected = "الرئيسية" }
                 "الخصوصية" -> PrivacyScreen(padding) { selected = "الرئيسية" }
                 "أدوات ذكية" -> SmartToolsScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
