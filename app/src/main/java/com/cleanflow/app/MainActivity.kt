@@ -77,6 +77,7 @@ private fun CleanFlowApp() {
             when (selected) {
                 "مراقبة الذاكرة" -> RamScreen(ram, { ram = readRam(context) }, padding) { selected = "الرئيسية" }
                 "البطارية" -> BatteryScreen(battery, { battery = readBattery(context) }, padding) { selected = "الرئيسية" }
+                "مدير الملفات", "ملفاتي" -> FileManagerScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
                 "ملفاتي" -> InfoScreen("ملفاتي", "مدير الملفات سيستخدم منتقي ملفات Android للوصول الآمن إلى الملفات التي تختارها.", padding) { selected = "الرئيسية" }
                 "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
