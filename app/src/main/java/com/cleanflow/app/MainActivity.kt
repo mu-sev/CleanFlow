@@ -83,6 +83,7 @@ private fun CleanFlowApp() {
                 "الملفات المخفية" -> HiddenFilesScreen(padding) { selected = "الرئيسية" }
                 "الملفات المكررة" -> DuplicateFilesScreen(padding) { selected = "الرئيسية" }
                 "الخصوصية" -> PrivacyScreen(padding) { selected = "الرئيسية" }
+                "أدوات ذكية" -> SmartToolsScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
                 "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
