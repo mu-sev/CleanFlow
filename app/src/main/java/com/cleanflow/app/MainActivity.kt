@@ -79,6 +79,7 @@ private fun CleanFlowApp() {
                 "البطارية" -> BatteryScreen(battery, { battery = readBattery(context) }, padding) { selected = "الرئيسية" }
                 "مدير الملفات", "ملفاتي" -> FileManagerScreen(padding) { selected = "الرئيسية" }
                 "تنظيف التخزين" -> StorageCleanerScreen(padding) { selected = "الرئيسية" }
+                "مدير التطبيقات" -> AppManagerScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
                 "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
