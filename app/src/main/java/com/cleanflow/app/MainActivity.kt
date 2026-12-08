@@ -81,6 +81,7 @@ private fun CleanFlowApp() {
                 "تنظيف التخزين" -> StorageCleanerScreen(padding) { selected = "الرئيسية" }
                 "مدير التطبيقات" -> AppManagerScreen(padding) { selected = "الرئيسية" }
                 "الملفات المخفية" -> HiddenFilesScreen(padding) { selected = "الرئيسية" }
+                "الملفات المكررة" -> DuplicateFilesScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
                 "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
