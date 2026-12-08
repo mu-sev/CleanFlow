@@ -79,7 +79,6 @@ private fun CleanFlowApp() {
                 "البطارية" -> BatteryScreen(battery, { battery = readBattery(context) }, padding) { selected = "الرئيسية" }
                 "مدير الملفات", "ملفاتي" -> FileManagerScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
-                "ملفاتي" -> InfoScreen("ملفاتي", "مدير الملفات سيستخدم منتقي ملفات Android للوصول الآمن إلى الملفات التي تختارها.", padding) { selected = "الرئيسية" }
                 "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
                 else -> InfoScreen(selected, "هذا القسم ضمن مراحل التطوير التالية. لن يتم حذف أي ملف قبل عرض النتائج وموافقتك.", padding) { selected = "الرئيسية" }
