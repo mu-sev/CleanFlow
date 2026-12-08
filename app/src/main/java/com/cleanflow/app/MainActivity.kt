@@ -8,6 +8,7 @@ import android.os.BatteryManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -52,6 +53,9 @@ private data class BatteryStats(val level: Int, val status: String, val health: 
 private fun CleanFlowApp() {
     var selected by remember { mutableStateOf("الرئيسية") }
     val context = LocalContext.current
+    BackHandler(enabled = selected !in setOf("الرئيسية", "الأدوات", "ملفاتي", "الإعدادات")) {
+        selected = "الرئيسية"
+    }
     var ram by remember { mutableStateOf(readRam(context)) }
     var battery by remember { mutableStateOf(readBattery(context)) }
     val tools = listOf(
