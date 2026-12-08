@@ -3,6 +3,7 @@ package com.cleanflow.app
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -96,7 +97,7 @@ fun SmartToolsScreen(padding: PaddingValues, back: () -> Unit) {
                         try {
                             context.startActivity(action.intent())
                         } catch (_: ActivityNotFoundException) {
-                            // The device may not expose this settings screen.
+                            Toast.makeText(context, "الإعداد ده غير متاح على الجهاز.", Toast.LENGTH_SHORT).show()
                         }
                     },
                 colors = CardDefaults.cardColors(containerColor = SmartPanel),
@@ -125,7 +126,11 @@ fun SmartToolsScreen(padding: PaddingValues, back: () -> Unit) {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, "جرّب CleanFlow: https://github.com/mu-sev/CleanFlow")
                 }
-                context.startActivity(Intent.createChooser(shareIntent, "مشاركة CleanFlow"))
+                try {
+                    context.startActivity(Intent.createChooser(shareIntent, "مشاركة CleanFlow"))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, "مفيش تطبيق متاح للمشاركة حاليًا.", Toast.LENGTH_SHORT).show()
+                }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
