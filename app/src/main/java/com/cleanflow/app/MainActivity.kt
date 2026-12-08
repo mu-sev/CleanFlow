@@ -86,7 +86,7 @@ private fun CleanFlowApp() {
                 "الخصوصية" -> PrivacyScreen(padding) { selected = "الرئيسية" }
                 "أدوات ذكية" -> SmartToolsScreen(padding) { selected = "الرئيسية" }
                 "الأدوات" -> ToolsScreen(tools, padding) { selected = it }
-                "الإعدادات" -> InfoScreen("الإعدادات", "إعدادات CleanFlow الأساسية ستُضاف في مرحلة لاحقة.", padding) { selected = "الرئيسية" }
+                "الإعدادات" -> SettingsScreen(padding) { selected = "الرئيسية" }
                 "الرئيسية" -> HomeScreen(tools, padding, { selected = it }, { selected = "مراقبة الذاكرة" })
                 else -> InfoScreen(selected, "هذا القسم ضمن مراحل التطوير التالية. لن يتم حذف أي ملف قبل عرض النتائج وموافقتك.", padding) { selected = "الرئيسية" }
             }
