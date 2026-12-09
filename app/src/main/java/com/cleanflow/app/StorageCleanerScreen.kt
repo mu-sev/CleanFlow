@@ -245,6 +245,79 @@ internal class StorageCleanerViewModel(private val savedStateHandle: SavedStateH
     }
 }
 
+internal fun hasWholeStorageAccess(context: Context): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Environment.isExternalStorageManager()
+    else ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED &&
+        restorePersistedTreeUri(context) != null
+
+private suspend fun scanWholeSharedStorage(context: Context): StorageReport = withContext(Dispatchers.IO) {
+    val root = Environment.getExternalStorageDirectory()
+    val pending = ArrayDeque<File>()
+    pending.add(root)
+    val files = mutableListOf<ScannedFile>()
+    var totalBytes = 0L
+    var truncated = false
+    var skippedHashes = 0
+    var hashedCount = 0
+    var hashedBytes = 0L
+    val maxFiles = 12000
+    val maxHashedFiles = 350
+    val maxHashFileBytes = 25L * 1024L * 1024L
+    val maxTotalHashBytes = 150L * 1024L * 1024L
+
+    while (pending.isNotEmpty()) {
+        val directory = pending.removeFirst()
+        val children = try { directory.listFiles() } catch (_: SecurityException) { null } ?: continue
+        for (child in children) {
+            if (files.size >= maxFiles) { truncated = true; break }
+            if (child.isDirectory) {
+                val protectedAndroidArea = child.parentFile?.name == "Android" && child.name in setOf("data", "obb")
+                if (!protectedAndroidArea) pending.add(child)
+                continue
+            }
+            if (!child.isFile || !child.canRead()) continue
+            val size = child.length().takeIf { it >= 0L }
+            if (size != null) totalBytes += size
+            var hash: String? = null
+            if (size != null && size in 1..maxHashFileBytes &&
+                hashedCount < maxHashedFiles && hashedBytes + size <= maxTotalHashBytes) {
+                hash = hashLocalFile(child)
+                if (hash != null) {
+                    hashedCount++
+                    hashedBytes += size
+                } else skippedHashes++
+            } else skippedHashes++
+            val mime = android.webkit.MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(child.extension.lowercase(Locale.ROOT))
+            files += ScannedFile(child.absolutePath, child.name, size, mime, hash)
+        }
+        if (truncated) break
+    }
+    val large = files.filter { (it.size ?: 0L) >= 100L * 1024L * 1024L }
+        .sortedByDescending { it.size ?: 0L }
+    val extensions = setOf(".tmp", ".temp", ".log", ".cache", ".bak", ".old", ".dmp")
+    val temporary = files.filter { f ->
+        val lower = f.name.lowercase(Locale.ROOT)
+        extensions.any { lower.endsWith(it) } || lower.startsWith("temp_") ||
+            lower.startsWith("tmp_") || lower.contains(".tmp.")
+    }.sortedByDescending { it.size ?: 0L }
+    val duplicates = files.filter { it.hash != null }.groupBy { it.hash }.values.filter { it.size > 1 }
+    StorageReport(totalBytes, large, temporary, duplicates, files.size, skippedHashes, truncated)
+}
+
+private fun hashLocalFile(file: File): String? = try {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().buffered().use { input ->
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    digest.digest().joinToString("") { "%02x".format(it) }
+} catch (_: Exception) { null }
+
 private suspend fun scanSelectedTree(context: Context, treeUri: Uri): StorageReport =
     withContext(Dispatchers.IO) {
         val pending = ArrayDeque<String>()
