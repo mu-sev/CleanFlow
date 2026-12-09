@@ -1,10 +1,19 @@
 package com.cleanflow.app
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.content.pm.PackageManager
+import java.io.File
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,9 +72,26 @@ fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
     val report = scanViewModel.report
     val isScanning = scanViewModel.isScanning
     val error = scanViewModel.error
+    var hasAllFilesAccess by remember { mutableStateOf(hasWholeStorageAccess(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasAllFilesAccess = hasWholeStorageAccess(context)
+                if (hasAllFilesAccess && scanViewModel.report == null && !scanViewModel.isScanning) {
+                    scanViewModel.scan(context)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(Unit) {
-        if (scanViewModel.treeUri == null) {
+        if (hasAllFilesAccess) {
+            scanViewModel.scan(context)
+        } else if (scanViewModel.treeUri == null) {
             restorePersistedTreeUri(context)?.let { scanViewModel.selectFolder(context, it) }
         } else if (scanViewModel.report == null && !scanViewModel.isScanning) {
             scanViewModel.scan(context)
@@ -89,7 +115,7 @@ fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
                 Text("تحليل آمن قبل أي تنظيف", color = CleanerMuted, fontSize = 12.sp)
                 Text("تنظيف التخزين", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
-            IconButton(onClick = { scanViewModel.scan(context) }, enabled = treeUri != null) {
+            IconButton(onClick = { scanViewModel.scan(context) }, enabled = treeUri != null || hasAllFilesAccess) {
                 Icon(Icons.Rounded.Refresh, null, tint = Color.White)
             }
         }
@@ -97,13 +123,28 @@ fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = CleanerPanel)) {
             Column(Modifier.padding(16.dp)) {
-                Text("اختر مجلداً لتحليله", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(if (hasAllFilesAccess) "الوصول الشامل مفعّل" else "فحص مساحة التخزين", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "يفحص CleanFlow الملفات داخل المجلد الذي تختاره فقط. لن يحذف أو ينقل أي ملف.",
+                    if (hasAllFilesAccess) "يمكن لـ CleanFlow تحليل الملفات المتاحة في مساحة التخزين المشتركة. لن يحذف أو ينقل أي ملف أثناء الفحص. بعض مجلدات Android المحمية تظل غير متاحة." else "لتحليل مساحة التخزين المشتركة بالكامل، فعّل إذن الوصول إلى كل الملفات. يمكنك بدلاً من ذلك اختيار مجلد محدد دون هذا الإذن.",
                     color = CleanerMuted, fontSize = 12.sp, lineHeight = 19.sp
                 )
                 Spacer(Modifier.height(12.dp))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !hasAllFilesAccess) {
+                    Button(
+                        onClick = {
+                            val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                                data = Uri.parse("package:${context.packageName}")
+                            }
+                            try { context.startActivity(intent) } catch (_: Exception) {
+                                context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = CleanerPurple)
+                    ) { Text("السماح بالوصول لكل الملفات") }
+                    Spacer(Modifier.height(8.dp))
+                }
                 Button(
                     onClick = { folderPicker.launch(null) },
                     modifier = Modifier.fillMaxWidth(),
@@ -111,7 +152,7 @@ fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
                 ) {
                     Icon(Icons.Rounded.FolderOpen, null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (treeUri == null) "اختيار مجلد للفحص" else "اختيار مجلد آخر")
+                    Text(if (treeUri == null) "اختيار مجلد للفحص بدلاً من ذلك" else "اختيار مجلد آخر")
                 }
             }
         }
@@ -176,7 +217,7 @@ fun StorageCleanerScreen(padding: PaddingValues, onBack: () -> Unit) {
                 }
             }
             else -> Text(
-                "بعد اختيار مجلد، ستظهر هنا الملفات الكبيرة والملفات المؤقتة المحتملة والنسخ المتطابقة.",
+                if (hasAllFilesAccess) "اضغط تحديث لبدء فحص مساحة التخزين المشتركة." else "بعد اختيار مجلد، ستظهر هنا الملفات الكبيرة والملفات المؤقتة المحتملة والنسخ المتطابقة.",
                 color = CleanerMuted, fontSize = 12.sp, lineHeight = 19.sp
             )
         }
@@ -227,13 +268,19 @@ internal class StorageCleanerViewModel(private val savedStateHandle: SavedStateH
     }
 
     fun scan(context: Context) {
-        val selected = treeUri ?: return
+        val selected = treeUri
+        val wholeStorage = hasWholeStorageAccess(context)
+        if (!wholeStorage && selected == null) return
         scanJob?.cancel()
         scanJob = viewModelScope.launch {
             isScanning = true
             error = null
             try {
-                report = scanSelectedTree(context.applicationContext, selected)
+                report = if (wholeStorage && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    scanWholeSharedStorage(context.applicationContext)
+                } else {
+                    scanSelectedTree(context.applicationContext, selected ?: return@launch)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
